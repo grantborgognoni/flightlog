@@ -1,0 +1,65 @@
+---
+source: crates/core/tests/golden.rs
+expression: "json!({ \"stats\": stats, \"events\": events })"
+---
+{
+  "events": [
+    {
+      "kind": {
+        "cwd": null,
+        "format_version": "legacy",
+        "git_branch": "main",
+        "session_id": "44444444-4444-4444-8444-444444444444",
+        "type": "session_meta"
+      },
+      "ts": 1746090000000,
+      "uuid": null
+    },
+    {
+      "kind": {
+        "text": "List the files in this repo.",
+        "type": "user_prompt"
+      },
+      "ts": null,
+      "uuid": null
+    },
+    {
+      "kind": {
+        "call_id": "call_9",
+        "input": "{\"command\":[\"ls\",\"-1\"]}",
+        "name": "shell",
+        "summary": "ls -1",
+        "type": "tool_call"
+      },
+      "ts": null,
+      "uuid": "fc_1"
+    },
+    {
+      "kind": {
+        "call_id": "call_9",
+        "exit_code": 0,
+        "is_error": false,
+        "output": "README.md\nmain.go\n",
+        "spawned_agent": null,
+        "type": "tool_result"
+      },
+      "ts": null,
+      "uuid": null
+    },
+    {
+      "kind": {
+        "text": "Two files: README.md and main.go.",
+        "type": "assistant_text"
+      },
+      "ts": null,
+      "uuid": "msg_1"
+    }
+  ],
+  "stats": {
+    "events": 5,
+    "ignored": 2,
+    "lines": 7,
+    "malformed": 0,
+    "unknown": {}
+  }
+}

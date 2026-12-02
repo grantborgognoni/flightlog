@@ -1,0 +1,22 @@
+[package]
+name = "flightlog-synth"
+description = "Synthetic session logs for the Flightlog demo, screenshots and benchmarks."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+chrono.workspace = true
+serde_json.workspace = true
+similar.workspace = true
+
+[dev-dependencies]
+flightlog-core.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

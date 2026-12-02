@@ -1,0 +1,11 @@
+/target
+node_modules/
+/build
+/.svelte-kit
+/src-tauri/gen/schemas
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+/demo-data
+__pycache__/

@@ -1,0 +1,37 @@
+[package]
+name = "flightlog-app"
+description = "The Flightlog desktop app."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+name = "flightlog_app"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+flightlog-core = { workspace = true, features = ["specta"] }
+notify.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+specta.workspace = true
+specta-typescript.workspace = true
+# The private API enables the translucent sidebar on macOS. Other platforms ignore it.
+tauri = { workspace = true, features = ["macos-private-api"] }
+tauri-specta.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

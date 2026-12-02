@@ -1,0 +1,7 @@
+{"id":"44444444-4444-4444-8444-444444444444","timestamp":"2025-05-01T09:00:00.000Z","instructions":null,"git":{"branch":"main"}}
+{"record_type":"state"}
+{"type":"message","id":null,"role":"user","content":[{"type":"input_text","text":"List the files in this repo."}]}
+{"type":"function_call","id":"fc_1","name":"shell","arguments":"{\"command\":[\"ls\",\"-1\"]}","call_id":"call_9"}
+{"type":"function_call_output","call_id":"call_9","output":"{\"output\":\"README.md\\nmain.go\\n\",\"metadata\":{\"exit_code\":0,\"duration_seconds\":0.0}}"}
+{"record_type":"state"}
+{"type":"message","id":"msg_1","role":"assistant","content":[{"type":"output_text","text":"Two files: README.md and main.go."}]}

@@ -1,0 +1,119 @@
+name: Release
+
+# Builds the installers and attaches them to the GitHub Release for the tag.
+# Release Please calls this with the tag it published. A tag pushed by hand
+# runs it too: create-release makes the release first, so the three builds
+# don't race to create it.
+on:
+  push:
+    tags: ['v*']
+  workflow_call:
+    inputs:
+      tag:
+        description: The version tag to build, such as v0.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  # Skipped when Release Please calls this workflow: the ref is then main, not
+  # a tag, and Release Please has already published the release.
+  create-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --verify-tag --title "Flightlog $TAG" \
+              --notes "The builds aren't signed, so macOS and Windows ask you to confirm the first launch. The README says how."
+
+  build:
+    name: ${{ matrix.name }}
+    needs: create-release
+    if: ${{ !cancelled() && needs.create-release.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (universal .dmg)
+            os: macos-15
+            args: --target universal-apple-darwin --bundles dmg -- --locked
+          - name: Windows (.msi and .exe)
+            os: windows-2025
+            args: --bundles msi,nsis -- --locked
+          - name: Linux (.AppImage and .deb)
+            # The oldest supported image, so the AppImage runs on older glibc.
+            os: ubuntu-22.04
+            args: --bundles appimage,deb -- --locked
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Install Linux system libraries for Tauri
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev patchelf libfuse2
+
+      # Installs the toolchain and components named in rust-toolchain.toml.
+      - name: Install Rust
+        run: rustup toolchain install
+
+      - name: Add the macOS targets for the universal build
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # Native binaries come from optional platform packages, so no install
+      # script needs to run.
+      - run: npm ci --ignore-scripts
+
+      # Uploads to the release for the tag.
+      - id: tauri
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ inputs.tag || github.ref_name }}
+          args: ${{ matrix.args }}
+
+      # artifactPaths is a JSON array. It lists the macOS .app folder, which isn't uploaded.
+      - name: List the installers
+        id: files
+        shell: bash
+        env:
+          PATHS: ${{ steps.tauri.outputs.artifactPaths }}
+        run: |
+          {
+            echo 'paths<<EOF'
+            jq -r '.[] | select(endswith(".app") | not)' <<<"$PATHS"
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.files.outputs.paths }}

@@ -1,0 +1,60 @@
+---
+source: crates/core/tests/golden.rs
+expression: "json!({ \"stats\": stats, \"events\": events })"
+---
+{
+  "events": [
+    {
+      "kind": {
+        "cwd": "/home/dev/tinyproj",
+        "format_version": "9.9.9",
+        "git_branch": null,
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "type": "session_meta"
+      },
+      "ts": 1768554000000,
+      "uuid": null
+    },
+    {
+      "kind": {
+        "text": "What does the hologram line do?",
+        "type": "user_prompt"
+      },
+      "ts": 1768554000000,
+      "uuid": "x-001"
+    },
+    {
+      "kind": {
+        "text": "Unknown lines are counted and skipped.",
+        "type": "assistant_text"
+      },
+      "ts": 1768554002000,
+      "uuid": "x-003"
+    },
+    {
+      "kind": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "cache_write_1h": 0,
+        "input": 10,
+        "message_id": "msg_X",
+        "model": "claude-sonnet-5-5",
+        "output": 8,
+        "type": "usage"
+      },
+      "ts": 1768554002000,
+      "uuid": "x-003"
+    }
+  ],
+  "stats": {
+    "events": 4,
+    "ignored": 0,
+    "lines": 7,
+    "malformed": 1,
+    "unknown": {
+      "<missing type>": 1,
+      "hologram": 2,
+      "system:quantum_sync": 1
+    }
+  }
+}

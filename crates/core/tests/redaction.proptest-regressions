@@ -1,0 +1,10 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc eb4990a56bfd6194d21a744e01802a8ea409fef97209b44f75b38e26dd4a766b # shrinks to before = "", after = "", pick = 8, cut = 16
+cc 53de57ee8c2b47f4854e7ffa430f1c475d64c2a07a9cb4cb30d49028dd7e2314 # shrinks to before = "", sep = " ", after = "a\n aaa", pick = Index(14312129022705686599), at = Index(6979849108971181693), in_secret = false
+cc a4e12270fd4efce3703c84ff4fe793c1d8bbc6525a0566b50ea657408ecf6486 # shrinks to before = "", sep = " ", after = "a", pick = Index(15167322905050075774), at = Index(18098692298733899699), in_secret = false
+cc c2ae99dfcb341fb31f8ef3e81dc732547e12410c0062c8068d271ed3e3240927 # shrinks to before = "", sep = " ", after = ".aa a.   ", pick = Index(15167322905050075774), at = Index(15725093308736011214), in_secret = false

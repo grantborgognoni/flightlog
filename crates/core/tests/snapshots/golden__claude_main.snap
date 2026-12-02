@@ -1,0 +1,281 @@
+---
+source: crates/core/tests/golden.rs
+expression: "json!({ \"stats\": stats, \"events\": events })"
+---
+{
+  "events": [
+    {
+      "kind": {
+        "cwd": "/home/dev/tinyproj",
+        "format_version": "2.1.300",
+        "git_branch": "main",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "type": "session_meta"
+      },
+      "ts": 1768471200000,
+      "uuid": null
+    },
+    {
+      "kind": {
+        "text": "Make wordcount ignore punctuation, and run the tests.",
+        "type": "user_prompt"
+      },
+      "ts": 1768471200000,
+      "uuid": "u-001"
+    },
+    {
+      "kind": {
+        "text": "Punctuation is split off in tokenize(). I should look there first.",
+        "type": "thinking"
+      },
+      "ts": 1768471203000,
+      "uuid": "u-002"
+    },
+    {
+      "kind": {
+        "cache_read": 15000,
+        "cache_write": 1200,
+        "cache_write_1h": 0,
+        "input": 3,
+        "message_id": "msg_A",
+        "model": "claude-opus-5-5",
+        "output": 40,
+        "type": "usage"
+      },
+      "ts": 1768471203000,
+      "uuid": "u-002"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_read",
+        "input": "{\"file_path\":\"/home/dev/tinyproj/wordcount.py\"}",
+        "name": "Read",
+        "summary": "/home/dev/tinyproj/wordcount.py",
+        "type": "tool_call"
+      },
+      "ts": 1768471204000,
+      "uuid": "u-003"
+    },
+    {
+      "kind": {
+        "cache_read": 15000,
+        "cache_write": 1200,
+        "cache_write_1h": 0,
+        "input": 3,
+        "message_id": "msg_A",
+        "model": "claude-opus-5-5",
+        "output": 95,
+        "type": "usage"
+      },
+      "ts": 1768471204000,
+      "uuid": "u-003"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_read",
+        "exit_code": null,
+        "is_error": false,
+        "output": "     1\tdef tokenize(text):\n     2\t    return text.split()\n",
+        "spawned_agent": null,
+        "type": "tool_result"
+      },
+      "ts": 1768471204150,
+      "uuid": "u-004"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_edit",
+        "input": "{\"file_path\":\"/home/dev/tinyproj/wordcount.py\",\"old_string\":\"    return text.split()\",\"new_string\":\"    return re.findall(r\\\"[\\\\w']+\\\", text)\"}",
+        "name": "Edit",
+        "summary": "/home/dev/tinyproj/wordcount.py",
+        "type": "tool_call"
+      },
+      "ts": 1768471209000,
+      "uuid": "u-005"
+    },
+    {
+      "kind": {
+        "cache_read": 16200,
+        "cache_write": 300,
+        "cache_write_1h": 0,
+        "input": 2,
+        "message_id": "msg_B",
+        "model": "claude-opus-5-5",
+        "output": 120,
+        "type": "usage"
+      },
+      "ts": 1768471209000,
+      "uuid": "u-005"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_edit",
+        "exit_code": null,
+        "is_error": false,
+        "output": "The file /home/dev/tinyproj/wordcount.py has been updated.",
+        "spawned_agent": null,
+        "type": "tool_result"
+      },
+      "ts": 1768471209080,
+      "uuid": "u-006"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_edit",
+        "hunks": [
+          {
+            "lines": [
+              {
+                "kind": "context",
+                "text": "def tokenize(text):"
+              },
+              {
+                "kind": "remove",
+                "text": "    return text.split()"
+              },
+              {
+                "kind": "add",
+                "text": "    return re.findall(r\"[\\w']+\", text)"
+              }
+            ],
+            "new_start": 1,
+            "old_start": 1
+          }
+        ],
+        "op": "update",
+        "path": "/home/dev/tinyproj/wordcount.py",
+        "type": "file_edit"
+      },
+      "ts": 1768471209080,
+      "uuid": "u-006"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_agent",
+        "input": "{\"description\":\"Check other callers\",\"prompt\":\"Find every caller of tokenize() and say whether any relies on punctuation.\",\"subagent_type\":\"Explore\"}",
+        "name": "Agent",
+        "summary": "Check other callers",
+        "type": "tool_call"
+      },
+      "ts": 1768471212000,
+      "uuid": "u-007"
+    },
+    {
+      "kind": {
+        "cache_read": 16500,
+        "cache_write": 200,
+        "cache_write_1h": 0,
+        "input": 2,
+        "message_id": "msg_C",
+        "model": "claude-opus-5-5",
+        "output": 80,
+        "type": "usage"
+      },
+      "ts": 1768471212000,
+      "uuid": "u-007"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_agent",
+        "exit_code": null,
+        "is_error": false,
+        "output": "One caller, cli.py line 12. It doesn't rely on punctuation.",
+        "spawned_agent": "a1b2c3",
+        "type": "tool_result"
+      },
+      "ts": 1768471230000,
+      "uuid": "u-008"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_test",
+        "input": "{\"command\":\"python -m pytest -q\",\"description\":\"Run tests\"}",
+        "name": "Bash",
+        "summary": "python -m pytest -q",
+        "type": "tool_call"
+      },
+      "ts": 1768471233000,
+      "uuid": "u-009"
+    },
+    {
+      "kind": {
+        "cache_read": 16700,
+        "cache_write": 150,
+        "cache_write_1h": 0,
+        "input": 2,
+        "message_id": "msg_D",
+        "model": "claude-opus-5-5",
+        "output": 60,
+        "type": "usage"
+      },
+      "ts": 1768471233000,
+      "uuid": "u-009"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_test",
+        "exit_code": null,
+        "is_error": true,
+        "output": "Exit code 1\n..F\n===== 1 failed, 2 passed in 0.05s =====",
+        "spawned_agent": null,
+        "type": "tool_result"
+      },
+      "ts": 1768471234500,
+      "uuid": "u-010"
+    },
+    {
+      "kind": {
+        "text": "The import of re is missing. I'll add it and rerun.",
+        "type": "assistant_text"
+      },
+      "ts": 1768471237000,
+      "uuid": "u-011"
+    },
+    {
+      "kind": {
+        "cache_read": 16900,
+        "cache_write": 100,
+        "cache_write_1h": 0,
+        "input": 2,
+        "message_id": "msg_E",
+        "model": "claude-opus-5-5",
+        "output": 30,
+        "type": "usage"
+      },
+      "ts": 1768471237000,
+      "uuid": "u-011"
+    },
+    {
+      "kind": {
+        "level": "interrupted",
+        "text": "[Request interrupted by user]",
+        "type": "notice"
+      },
+      "ts": 1768471240000,
+      "uuid": "u-012"
+    },
+    {
+      "kind": {
+        "duration_ms": 40000,
+        "type": "turn_end"
+      },
+      "ts": 1768471240100,
+      "uuid": "u-013"
+    },
+    {
+      "kind": {
+        "text": "Ignore punctuation in wordcount",
+        "type": "title"
+      },
+      "ts": null,
+      "uuid": null
+    }
+  ],
+  "stats": {
+    "events": 22,
+    "ignored": 3,
+    "lines": 17,
+    "malformed": 0,
+    "unknown": {}
+  }
+}

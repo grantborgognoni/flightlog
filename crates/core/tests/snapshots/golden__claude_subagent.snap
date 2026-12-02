@@ -1,0 +1,93 @@
+---
+source: crates/core/tests/golden.rs
+expression: "json!({ \"stats\": stats, \"events\": events })"
+---
+{
+  "events": [
+    {
+      "kind": {
+        "cwd": "/home/dev/tinyproj",
+        "format_version": "2.1.300",
+        "git_branch": "main",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "type": "session_meta"
+      },
+      "ts": 1768471213000,
+      "uuid": null
+    },
+    {
+      "kind": {
+        "text": "Find every caller of tokenize() and say whether any relies on punctuation.",
+        "type": "user_prompt"
+      },
+      "ts": 1768471213000,
+      "uuid": "s-001"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_grep",
+        "input": "{\"pattern\":\"tokenize\\\\(\",\"output_mode\":\"content\"}",
+        "name": "Grep",
+        "summary": "tokenize\\(",
+        "type": "tool_call"
+      },
+      "ts": 1768471215000,
+      "uuid": "s-002"
+    },
+    {
+      "kind": {
+        "cache_read": 0,
+        "cache_write": 3000,
+        "cache_write_1h": 0,
+        "input": 5,
+        "message_id": "msg_S1",
+        "model": "claude-haiku-5-5",
+        "output": 40,
+        "type": "usage"
+      },
+      "ts": 1768471215000,
+      "uuid": "s-002"
+    },
+    {
+      "kind": {
+        "call_id": "toolu_grep",
+        "exit_code": null,
+        "is_error": false,
+        "output": "cli.py:12:    words = tokenize(line)\nwordcount.py:1:def tokenize(text):",
+        "spawned_agent": null,
+        "type": "tool_result"
+      },
+      "ts": 1768471215300,
+      "uuid": "s-003"
+    },
+    {
+      "kind": {
+        "text": "One caller, cli.py line 12. It doesn't rely on punctuation.",
+        "type": "assistant_text"
+      },
+      "ts": 1768471229000,
+      "uuid": "s-004"
+    },
+    {
+      "kind": {
+        "cache_read": 3000,
+        "cache_write": 200,
+        "cache_write_1h": 0,
+        "input": 4,
+        "message_id": "msg_S2",
+        "model": "claude-haiku-5-5",
+        "output": 25,
+        "type": "usage"
+      },
+      "ts": 1768471229000,
+      "uuid": "s-004"
+    }
+  ],
+  "stats": {
+    "events": 7,
+    "ignored": 0,
+    "lines": 4,
+    "malformed": 0,
+    "unknown": {}
+  }
+}
