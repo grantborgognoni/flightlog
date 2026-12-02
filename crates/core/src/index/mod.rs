@@ -40,8 +40,12 @@ const MAX_STORED_CHARS: usize = 64 * 1024;
 const MAX_FTS_CHARS: usize = 16 * 1024;
 /// File edits keep at most this many diff lines.
 const MAX_DIFF_LINES: usize = 4000;
-/// How long a write waits for another process's write to finish.
-const BUSY_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a write waits for another process's write to finish. Unit tests
+/// use a short wait, so a test can outlast it.
+const BUSY_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 10 });
+/// How many times a file is read again after a busy database or a file
+/// another program holds open, before it is skipped until the next pass.
+const INGEST_RETRIES: u32 = 4;
 /// How long a checkpoint waits for readers before it is left for later.
 const CHECKPOINT_WAIT: Duration = Duration::from_millis(250);
 /// Checkpoints tried again on close.
@@ -180,15 +184,39 @@ impl Index {
     /// Ingests one file. With `refresh` unset the session's totals are
     /// left stale, for a bulk load to sum once per session.
     async fn ingest_with(&self, file: &SessionFile, refresh: bool) -> Result<IngestReport> {
-        let (mut report, others) = self.ingest_one(file, refresh).await?;
+        let (mut report, others) = self.ingest_retrying(file, refresh).await?;
         // A deleted session came back. Its other logs are read again now.
         for other in others {
-            match self.ingest_one(&other, refresh).await {
+            match self.ingest_retrying(&other, refresh).await {
                 Ok((r, _)) => report.new_events += r.new_events,
                 Err(e) => tracing::warn!(path = %other.path.display(), error = %e, "skipping file"),
             }
         }
         Ok(report)
+    }
+
+    /// [`Self::ingest_one`], tried again with a growing wait while another
+    /// writer holds the database past [`BUSY_TIMEOUT`] or another program
+    /// holds the file. A failed try stores nothing, so the file is read again
+    /// from where it was.
+    async fn ingest_retrying(
+        &self,
+        file: &SessionFile,
+        refresh: bool,
+    ) -> Result<(IngestReport, Vec<SessionFile>)> {
+        let mut wait = Duration::from_millis(100);
+        let mut tries = 0;
+        loop {
+            match self.ingest_one(file, refresh).await {
+                Err(e) if tries < INGEST_RETRIES && is_transient(&e) => {
+                    tries += 1;
+                    tracing::debug!(path = %file.path.display(), error = %e, "trying the file again");
+                    tokio::time::sleep(wait).await;
+                    wait = (wait * 2).min(Duration::from_secs(2));
+                }
+                other => return other,
+            }
+        }
     }
 
     /// Ingests one file. Also returns the session's other logs when the
@@ -358,7 +386,7 @@ impl Index {
             match self.ingest_with(f, false).await {
                 Ok(r) => report.new_events += r.new_events,
                 Err(e) => {
-                    report.skipped += 1;
+                    report.skipped.push(f.path.clone());
                     tracing::warn!(path = %f.path.display(), error = %e, "skipping file");
                 }
             }
@@ -449,11 +477,28 @@ async fn use_wal(opts: SqliteConnectOptions) -> Result<()> {
 /// Whether SQLite reported SQLITE_BUSY, with or without an extended code.
 fn is_busy(error: &sqlx::Error) -> bool {
     const SQLITE_BUSY: i32 = 5;
+    sqlite_code(error).is_some_and(|c| c & 0xff == SQLITE_BUSY)
+}
+
+fn sqlite_code(error: &sqlx::Error) -> Option<i32> {
     error
         .as_database_error()
         .and_then(|e| e.code())
         .and_then(|c| c.parse::<i32>().ok())
-        .is_some_and(|c| c & 0xff == SQLITE_BUSY)
+}
+
+/// Errors that pass once another writer or program lets go: a busy or
+/// locked database, and on Windows a file another program has open without
+/// sharing (ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION).
+fn is_transient(error: &crate::Error) -> bool {
+    const SQLITE_LOCKED: i32 = 6;
+    match error {
+        crate::Error::Db(e) => {
+            is_busy(e) || sqlite_code(e).is_some_and(|c| c & 0xff == SQLITE_LOCKED)
+        }
+        crate::Error::Io(e) => cfg!(windows) && matches!(e.raw_os_error(), Some(32 | 33)),
+        _ => false,
+    }
 }
 
 /// Runs the migrations. Another process opening the same new index can
@@ -1486,6 +1531,37 @@ mod tests {
         );
         let s = index.session(MAIN, false).await.unwrap();
         assert_eq!(s.title, "Ignore punctuation in wordcount");
+    }
+
+    /// Another process holding the write lock past the busy timeout, as a
+    /// delete can on a slow disk, delays the scan instead of skipping files.
+    #[tokio::test]
+    async fn a_scan_waits_out_a_writer_that_holds_the_lock_past_the_timeout() {
+        use sqlx::Connection;
+        let dir = fixture_copy();
+        let db = dir.path().join("index.db");
+        let index = Index::open(&db).await.unwrap();
+        let mut other = sqlx::SqliteConnection::connect(&format!("sqlite://{}", db.display()))
+            .await
+            .unwrap();
+        sqlx::query("BEGIN IMMEDIATE")
+            .execute(&mut other)
+            .await
+            .unwrap();
+        let release = tokio::spawn(async move {
+            tokio::time::sleep(BUSY_TIMEOUT + Duration::from_millis(500)).await;
+            sqlx::query("COMMIT").execute(&mut other).await.unwrap();
+        });
+
+        let files = discover(&Roots::under(dir.path()));
+        let report = index.ingest_all(&files, |_, _| {}).await.unwrap();
+        release.await.unwrap();
+        assert_eq!(report.skipped, Vec::<std::path::PathBuf>::new());
+        assert!(report.new_events > 0);
+        assert_eq!(
+            index.stats().await.unwrap().files,
+            i64::try_from(files.len()).unwrap()
+        );
     }
 
     #[tokio::test]

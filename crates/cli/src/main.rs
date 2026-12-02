@@ -218,10 +218,10 @@ async fn index(cli: &Cli) -> anyhow::Result<()> {
         stats.sessions,
         stats.events
     );
-    if report.skipped > 0 {
+    if !report.skipped.is_empty() {
         bail!(
             "{} of {} files could not be read",
-            report.skipped,
+            report.skipped.len(),
             files.len()
         );
     }

@@ -98,7 +98,8 @@ async fn opening_an_index_does_not_wait_for_another_writer() {
         .unwrap();
     other.execute("BEGIN IMMEDIATE").await.unwrap();
 
-    let opened = tokio::time::timeout(Duration::from_secs(3), Index::open(&db)).await;
+    // Well under the 10 s busy timeout, with room for a slow runner.
+    let opened = tokio::time::timeout(Duration::from_secs(8), Index::open(&db)).await;
     let index = opened.expect("open waited for the writer").unwrap();
     assert_eq!(sessions(&index).await.len(), 4);
     other.execute("ROLLBACK").await.unwrap();

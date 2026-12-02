@@ -56,7 +56,7 @@ pub async fn run(app: AppHandle, index: Arc<Index>, roots: Roots, status: Arc<Mu
     watch_new_roots(watcher.as_mut(), &roots, &mut watched);
 
     let files = discover(&roots);
-    initial_index(&app, &index, &files, &status, watcher.is_some()).await;
+    let skipped = initial_index(&app, &index, &files, &status, watcher.is_some()).await;
     let live = Live {
         app,
         index,
@@ -64,7 +64,7 @@ pub async fn run(app: AppHandle, index: Arc<Index>, roots: Roots, status: Arc<Mu
         roots,
         watcher,
         watched,
-        hot: recently_written(&files),
+        hot: recently_written(&files, &skipped),
         root_checked: Instant::now(),
     };
     live.run(rx).await;
@@ -98,7 +98,7 @@ async fn initial_index(
     files: &[SessionFile],
     status: &Mutex<IndexStatus>,
     watching: bool,
-) {
+) -> Vec<PathBuf> {
     let total = sat_u32(files.len());
     *status.lock().await = IndexStatus {
         indexing: true,
@@ -117,16 +117,26 @@ async fn initial_index(
             last_emit = Instant::now();
         }
     };
-    if let Err(e) = index.ingest_all(files, progress).await {
-        tracing::error!(error = %e, "initial index failed");
-    }
+    let skipped = match index.ingest_all(files, progress).await {
+        Ok(report) => report.skipped,
+        Err(e) => {
+            tracing::error!(error = %e, "initial index failed");
+            Vec::new()
+        }
+    };
     status.lock().await.indexing = false;
     let _ = IndexProgress { done: total, total }.emit(app);
-    tracing::info!(files = files.len(), "initial index done");
+    tracing::info!(
+        files = files.len(),
+        skipped = skipped.len(),
+        "initial index done"
+    );
+    skipped
 }
 
-/// The logs among `files` written in the last [`HOT_FOR`].
-fn recently_written(files: &[SessionFile]) -> HashMap<PathBuf, Instant> {
+/// The logs among `files` written in the last [`HOT_FOR`], plus the ones the
+/// first scan skipped.
+fn recently_written(files: &[SessionFile], skipped: &[PathBuf]) -> HashMap<PathBuf, Instant> {
     let now = SystemTime::now();
     files
         .iter()
@@ -135,7 +145,9 @@ fn recently_written(files: &[SessionFile]) -> HashMap<PathBuf, Instant> {
                 .and_then(|m| m.modified())
                 .is_ok_and(|t| now.duration_since(t).unwrap_or_default() < HOT_FOR)
         })
-        .map(|f| (f.path.clone(), Instant::now()))
+        .map(|f| f.path.clone())
+        .chain(skipped.iter().cloned())
+        .map(|p| (p, Instant::now()))
         .collect()
 }
 
@@ -221,7 +233,11 @@ impl Live {
                     .emit(&self.app);
                 }
                 Ok(_) => {}
-                Err(e) => tracing::warn!(path = %f.path.display(), error = %e, "ingest failed"),
+                Err(e) => {
+                    tracing::warn!(path = %f.path.display(), error = %e, "ingest failed");
+                    // Checked again on the next tick.
+                    self.hot.insert(f.path.clone(), Instant::now());
+                }
             }
         }
     }

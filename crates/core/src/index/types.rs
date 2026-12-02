@@ -378,9 +378,10 @@ pub struct IngestReport {
 }
 
 /// What [`super::Index::ingest_all`] did.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScanReport {
     pub new_events: usize,
-    /// Files that could not be read. Each is logged.
-    pub skipped: usize,
+    /// Files that could not be read. Each is logged, and nothing of it is
+    /// stored, so the next pass reads it again.
+    pub skipped: Vec<std::path::PathBuf>,
 }
