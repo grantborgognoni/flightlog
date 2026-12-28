@@ -2,7 +2,7 @@
 
 Flightlog is a desktop app that shows you what your AI coding agents did: every prompt, command, test run, file edit and cost from Claude Code and Codex sessions.
 
-Searching a million events takes 16 to 175 ms on an M3 Max, and the macOS download is about 11 MB.
+It searches millions of events in under a second: 25 to 306 ms for two million on an M3 Max. The macOS download is about 11 MB.
 
 ![A session timeline with a failing test run selected](docs/screenshots/readme/timeline.png)
 
@@ -83,7 +83,7 @@ The CLI uses the same index. Run it with `cargo run -p flightlog-cli -- <command
 - `prune`: delete every session whose logs are gone
 - `demo <dir>`: write demo sessions, or add `--live` to write one a line at a time
 
-To reproduce the search and first-scan times, run these on a generated index of about a million events. The first run writes the data and indexes it, which takes a few minutes.
+To reproduce the search and first-scan times, run these on a generated index of about a million events. The first run writes the data and indexes it, which takes a few minutes. For the two million events quoted above, set `SEEDS` to 900 in `crates/core/benches/data/mod.rs` before the first run.
 
 ```sh
 cargo bench -p flightlog-core --bench search
